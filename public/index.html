@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Deck Maker</title>
+<style>
+  :root {
+    --primary: #1f3a5f;
+    --accent: #e0a458;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1c2530;
+    --muted: #6b7280;
+    --border: #e3e8ef;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  header h1 { font-size: 28px; margin: 0 0 6px; color: var(--primary); }
+  header p { margin: 0 0 28px; color: var(--muted); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 26px; box-shadow: 0 1px 3px rgba(16,24,40,.04); margin-bottom: 22px;
+  }
+  label.field-label { font-weight: 600; display: block; margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 130px; padding: 14px; border: 1px solid var(--border);
+    border-radius: 10px; font-size: 15px; font-family: inherit; resize: vertical;
+  }
+  textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .btn {
+    background: var(--primary); color: #fff; border: none; padding: 13px 22px;
+    border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.secondary { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+  .q { margin-bottom: 22px; }
+  .q-label { font-weight: 600; margin-bottom: 10px; }
+  .options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt {
+    border: 1px solid var(--border); background: #fff; border-radius: 999px;
+    padding: 8px 15px; font-size: 14px; cursor: pointer; user-select: none;
+  }
+  .opt.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .spinner {
+    width: 22px; height: 22px; border: 3px solid #d7dde6; border-top-color: var(--primary);
+    border-radius: 50%; animation: spin .8s linear infinite; display: inline-block;
+    vertical-align: middle; margin-right: 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .center { text-align: center; padding: 24px; }
+  .error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca;
+    padding: 12px 14px; border-radius: 10px; margin-top: 14px; font-size: 14px; }
+  .hidden { display: none; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  .big-emoji { font-size: 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Deck Maker</h1>
+    <p>Describe your topic or paste your data. We'll ask a few quick style questions, then build a polished PowerPoint for you.</p>
+  </header>
+
+  <!-- STAGE 1: topic -->
+  <section id="stage-topic" class="card">
+    <label class="field-label" for="topic">What's the deck about?</label>
+    <textarea id="topic" placeholder="e.g. A 10-minute overview of our Q2 sales results for the leadership team. Revenue up 18%, three new clients, two challenges to flag..."></textarea>
+    <div class="hint">Tip: the more detail or raw data you give, the better the deck.</div>
+    <div style="margin-top:16px;">
+      <button class="btn" id="btn-next">Continue →</button>
+    </div>
+    <div id="err-topic" class="error hidden"></div>
+  </section>
+
+  <!-- STAGE 2: questions -->
+  <section id="stage-questions" class="card hidden">
+    <h2 style="margin-top:0;color:var(--primary);font-size:20px;">A few style choices</h2>
+    <div id="questions"></div>
+    <div class="row">
+      <button class="btn" id="btn-generate">Generate deck</button>
+      <button class="btn secondary" id="btn-back">← Back</button>
+    </div>
+    <div id="err-questions" class="error hidden"></div>
+  </section>
+
+  <!-- STAGE loading -->
+  <section id="stage-loading" class="card center hidden">
+    <div><span class="spinner"></span><span id="loading-text">Thinking about your topic...</span></div>
+  </section>
+
+  <!-- STAGE done -->
+  <section id="stage-done" class="card center hidden">
+    <div class="big-emoji">🎉</div>
+    <h2 style="color:var(--primary);">Your deck is ready</h2>
+    <p class="hint" id="done-name"></p>
+    <p>The download should have started automatically.</p>
+    <button class="btn" id="btn-restart">Make another</button>
+  </section>
+</div>
+
+<script>
+const state = { topic: "", questions: [], answers: {} };
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => $(id).classList.remove("hidden");
+const hide = (id) => $(id).classList.add("hidden");
+const showError = (id, msg) => { const e = $(id); e.textContent = msg; e.classList.remove("hidden"); };
+const clearError = (id) => $(id).classList.add("hidden");
+
+function goStage(stage) {
+  ["topic", "questions", "loading", "done"].forEach((s) => hide("stage-" + s));
+  show("stage-" + stage);
+}
+
+$("btn-next").addEventListener("click", async () => {
+  clearError("err-topic");
+  const topic = $("topic").value.trim();
+  if (!topic) { showError("err-topic", "Please describe your topic first."); return; }
+  state.topic = topic;
+  goStage("loading");
+  $("loading-text").textContent = "Thinking about your topic...";
+  try {
+    const res = await fetch("/api/questions", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to load questions.");
+    state.questions = data.questions || [];
+    state.answers = {};
+    renderQuestions();
+    goStage("questions");
+  } catch (e) {
+    goStage("topic");
+    showError("err-topic", e.message);
+  }
+});
+
+function renderQuestions() {
+  const container = $("questions");
+  container.innerHTML = "";
+  if (!state.questions.length) {
+    container.innerHTML = '<p class="hint">No extra questions — we\'ll choose sensible defaults.</p>';
+    return;
+  }
+  state.questions.forEach((q) => {
+    const wrap = document.createElement("div");
+    wrap.className = "q";
+    const lbl = document.createElement("div");
+    lbl.className = "q-label";
+    lbl.textContent = q.label;
+    wrap.appendChild(lbl);
+    const opts = document.createElement("div");
+    opts.className = "options";
+    (q.options || []).forEach((optText) => {
+      const o = document.createElement("div");
+      o.className = "opt";
+      o.textContent = optText;
+      o.addEventListener("click", () => {
+        opts.querySelectorAll(".opt").forEach((el) => el.classList.remove("selected"));
+        o.classList.add("selected");
+        state.answers[q.label] = optText;
+      });
+      opts.appendChild(o);
+    });
+    wrap.appendChild(opts);
+    container.appendChild(wrap);
+  });
+}
+
+$("btn-back").addEventListener("click", () => goStage("topic"));
+
+$("btn-generate").addEventListener("click", async () => {
+  clearError("err-questions");
+  goStage("loading");
+  $("loading-text").textContent = "Writing and designing your slides... (this can take up to a minute)";
+  try {
+    const res = await fetch("/api/generate", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic: state.topic, answers: state.answers }),
+    });
+    if (!res.ok) {
+      let msg = "Failed to generate the deck.";
+      try { msg = (await res.json()).error || msg; } catch (_) {}
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    const dispo = res.headers.get("Content-Disposition") || "";
+    const match = dispo.match(/filename="(.+?)"/);
+    const filename = match ? match[1] : "presentation.pptx";
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    a.remove(); URL.revokeObjectURL(url);
+    $("done-name").textContent = filename;
+    goStage("done");
+  } catch (e) {
+    goStage("questions");
+    showError("err-questions", e.message);
+  }
+});
+
+$("btn-restart").addEventListener("click", () => {
+  $("topic").value = "";
+  state.topic = ""; state.questions = []; state.answers = {};
+  goStage("topic");
+});
+</script>
+</body>
+</html>

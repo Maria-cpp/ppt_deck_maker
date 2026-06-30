@@ -1,0 +1,17 @@
+node_modules/
+
+# Secrets — never commit env files (except .env.example)
+.env
+.env.local
+.env.production
+.env.txt
+!.env.example
+
+# Generated files
+*.pptx
+server.log
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini

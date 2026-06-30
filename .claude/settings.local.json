@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node server.js)",
+      "Bash(npm install:*)",
+      "Bash(rm:*)",
+      "Bash(curl -s \"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyDIsI9PK-zOF3rPP8GxN4mFBTiO6ZorhTQ\" -H \"Content-Type: application/json\" -d '{\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"Say hello in JSON: {\\\\\"message\\\\\":\\\\\"...\\\\\"}\"}]}],\"generationConfig\":{\"maxOutputTokens\":100}}')",
+      "Bash(node -e ':*)",
+      "Bash(npx kill-port:*)",
+      "Bash(lsof -ti:3000)",
+      "Bash(xargs kill:*)",
+      "Bash(taskkill //F //FI \"WINDOWTITLE eq node*\")",
+      "WebFetch(domain:agentfactory.panaversity.org)",
+      "Bash(node build-ai-deck.js)",
+      "Bash(curl -s http://localhost:3000/api/questions -X POST -H \"Content-Type: application/json\" -d '{\"topic\":\"AI Agent Factory Getting Started - A coaching lesson on building AI agents, covering: what AI actually is, prompting in 2026, AI-generated code, skills and connectors, building agents with OpenAI SDK, from agent to Digital FTE. Include example prompts for Colab and VSCode. Content source: agentfactory.panaversity.org\"}')",
+      "Bash(curl:*)",
+      "Read(//c/Users/ARWENT~1/AppData/Local/Temp/claude/C--Users-ArwenTech-OneDrive-Documents-Claude-Projects-ppt-project-deck-maker/e7675a11-47a3-48e3-8725-620204a310e0/tasks/**)",
+      "Bash(taskkill //F //IM node.exe)"
+    ]
+  }
+}
